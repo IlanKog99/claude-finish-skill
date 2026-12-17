@@ -6,6 +6,10 @@ a PreCompact hook's stdout as instructions for the compaction summary.
 
 Notes count only if nothing came after them: a compaction or a new user
 message makes them stale, and then this prints nothing (a normal /compact).
+
+Registered a second time as a SessionStart hook (matcher "compact"): if the
+notes were used for this session's compaction, it shows a confirmation and
+asks the agent to confirm it in its next reply.
 """
 import json
 import os
@@ -67,9 +71,36 @@ def log(msg):
         pass
 
 
+def flag_path():
+    return os.path.join(os.path.dirname(os.path.abspath(__file__)), "notes-used.json")
+
+
+def after_compact(data):
+    try:
+        with open(flag_path(), encoding="utf-8") as f:
+            used = json.load(f)
+        os.remove(flag_path())
+    except Exception:
+        return
+    if used.get("session_id") != data.get("session_id"):
+        return
+    log("after compact: confirmation shown")
+    msg = "Compacted with /finish notes."
+    sys.stdout.buffer.write(json.dumps({
+        "systemMessage": msg,
+        "hookSpecificOutput": {
+            "hookEventName": "SessionStart",
+            "additionalContext": "This session was just compacted using the /finish notes. "
+                                 "Start your next reply with the line: \u2713 " + msg,
+        },
+    }).encode("utf-8"))
+
+
 def main():
     try:
         data = json.load(sys.stdin)
+        if data.get("hook_event_name") == "SessionStart":
+            return after_compact(data)
         with open(data["transcript_path"], encoding="utf-8") as f:
             notes = last_notes(f)
     except Exception as e:
@@ -83,6 +114,11 @@ def main():
     extra = (data.get("custom_instructions") or "").strip()
     if extra:
         out += "\nThe user also asked: " + extra
+    try:
+        with open(flag_path(), "w", encoding="utf-8") as f:
+            json.dump({"session_id": data.get("session_id")}, f)
+    except Exception:
+        pass
     sys.stdout.buffer.write(out.encode("utf-8"))
 
 
