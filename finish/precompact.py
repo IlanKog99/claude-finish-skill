@@ -1,0 +1,75 @@
+"""PreCompact hook for the /finish skill.
+
+Reads the hook input from stdin, finds the last ```finish-notes block that
+/finish wrote in this session's transcript, and prints it. Claude Code uses
+a PreCompact hook's stdout as instructions for the compaction summary.
+
+Notes count only if nothing came after them: a compaction or a new user
+message makes them stale, and then this prints nothing (a normal /compact).
+"""
+import json
+import sys
+
+FENCE = "```finish-notes"
+
+
+def text_of(content):
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        return "\n".join(b.get("text", "") for b in content
+                         if isinstance(b, dict) and b.get("type") == "text")
+    return ""
+
+
+def is_real_user_message(entry):
+    if entry.get("type") != "user" or entry.get("isMeta") or entry.get("isCompactSummary"):
+        return False
+    content = entry.get("message", {}).get("content")
+    if isinstance(content, list) and any(
+            isinstance(b, dict) and b.get("type") == "tool_result" for b in content):
+        return False
+    text = text_of(content)
+    if not text.strip() or "<command-name>/compact" in text or "<local-command" in text:
+        return False
+    return True
+
+
+def last_notes(lines):
+    notes = None
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except ValueError:
+            continue
+        if entry.get("subtype") == "compact_boundary" or is_real_user_message(entry):
+            notes = None
+        elif entry.get("type") == "assistant":
+            text = text_of(entry.get("message", {}).get("content"))
+            start = text.rfind(FENCE)
+            if start != -1:
+                body = text[start + len(FENCE):]
+                end = body.find("```")
+                notes = (body[:end] if end != -1 else body).strip() or None
+    return notes
+
+
+def main():
+    try:
+        data = json.load(sys.stdin)
+        with open(data["transcript_path"], encoding="utf-8") as f:
+            notes = last_notes(f)
+    except Exception:
+        return  # never block or break /compact
+    if not notes:
+        return
+    out = ("Start the summary with the line: (summary guided by /finish notes)\n"
+           "Summarize this session following these notes from /finish:\n" + notes)
+    extra = (data.get("custom_instructions") or "").strip()
+    if extra:
+        out += "\nThe user also asked: " + extra
+    sys.stdout.buffer.write(out.encode("utf-8"))
+
+
+if __name__ == "__main__":
+    main()
