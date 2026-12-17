@@ -3,11 +3,6 @@ name: finish
 description: Use when the user types /finish to wrap up the current session.
 disable-model-invocation: true
 argument-hint: "[archive|compact]"
-hooks:
-  PreCompact:
-    - hooks:
-        - type: command
-          command: python "${CLAUDE_SKILL_DIR:-$HOME/.claude/skills/finish}/precompact.py"
 ---
 
 # Finish
@@ -85,4 +80,4 @@ Drop: <finished side topics>, and everything from /finish onward.
 ```
 ````
 
-A hook this skill installs passes the block to `/compact` as its instructions. It is used only if the user's next message is `/compact`; after any other message it goes stale.
+The PreCompact hook (`precompact.py`, registered in the user's settings.json) passes the block to `/compact` as its instructions. It is used only if the user's next message is `/compact`; after any other message it goes stale.

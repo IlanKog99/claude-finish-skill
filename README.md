@@ -22,18 +22,31 @@ It asks with buttons, recommended option first, only when the choice is unclear.
 
 ## How the compact notes reach `/compact`
 
-The skill installs a `PreCompact` hook (`precompact.py`) for the rest of the session. When you type `/compact`, the hook finds the last `finish-notes` block the agent wrote and passes it to the summary as instructions. There is nothing long to paste.
+A `PreCompact` hook (`precompact.py`, registered in your settings, see Install) runs on every compaction. When you type `/compact`, it finds the last `finish-notes` block the agent wrote and passes it to the summary as instructions. There is nothing long to paste.
 
-The notes count only if your next message is `/compact`. Any other message, or a compaction in between, makes them stale, and `/compact` then behaves as usual. The hook never blocks `/compact`: on any error it prints nothing.
+The notes count only if your next message is `/compact`. Any other message, or a compaction in between, makes them stale, and `/compact` then behaves as usual. The hook never blocks `/compact`: on any error it prints nothing. Each run adds one line to `finish/precompact.log` (last 20 runs kept), so you can check that it ran. When the notes were used, the summary starts with "(summary guided by /finish notes)".
 
 ## Install
 
-Copy the `finish` folder to `~/.claude/skills/finish`. New skills load mid-session; if `/finish` doesn't show up, start a new session.
+1. Copy the `finish` folder to `~/.claude/skills/finish`.
+2. Add the hook to `~/.claude/settings.json`, under `"hooks"`, with the full path to the script (`~` is not expanded on Windows):
+
+```json
+"PreCompact": [
+  {
+    "hooks": [
+      { "type": "command", "command": "python C:/Users/YOU/.claude/skills/finish/precompact.py", "timeout": 15 }
+    ]
+  }
+]
+```
+
+Use `python3` if that is your interpreter's name. New skills load mid-session; if `/finish` doesn't show up, start a new session. Hooks in a skill's own frontmatter did not run in the desktop app when tested, which is why the hook goes in settings.
 
 ## Requirements
 
 - **Archiving** uses the session tools of the Claude desktop app (Code tab). Elsewhere, the agent tells you to archive by hand.
-- **The hook** runs `python` from a bash-style shell. If your system only has `python3`, change the command in the `SKILL.md` frontmatter. The script has been tested on Windows with Git Bash.
+- **The hook** needs Python 3 on PATH. It only uses the standard library.
 - The skill writes memory through Claude Code's auto-memory. Without it, the memory step has nothing to write to.
 
 ## License

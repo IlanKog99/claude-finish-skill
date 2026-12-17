@@ -8,7 +8,9 @@ Notes count only if nothing came after them: a compaction or a new user
 message makes them stale, and then this prints nothing (a normal /compact).
 """
 import json
+import os
 import sys
+import time
 
 FENCE = "```finish-notes"
 
@@ -54,13 +56,26 @@ def last_notes(lines):
     return notes
 
 
+def log(msg):
+    """One line per run, newest last, so a run can be confirmed afterwards."""
+    try:
+        path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "precompact.log")
+        lines = open(path, encoding="utf-8").read().splitlines()[-19:] if os.path.exists(path) else []
+        lines.append(time.strftime("%Y-%m-%d %H:%M:%S ") + msg)
+        open(path, "w", encoding="utf-8").write("\n".join(lines) + "\n")
+    except Exception:
+        pass
+
+
 def main():
     try:
         data = json.load(sys.stdin)
         with open(data["transcript_path"], encoding="utf-8") as f:
             notes = last_notes(f)
-    except Exception:
+    except Exception as e:
+        log("error: %r" % e)
         return  # never block or break /compact
+    log("trigger=%s notes=%s" % (data.get("trigger"), "found" if notes else "none"))
     if not notes:
         return
     out = ("Start the summary with the line: (summary guided by /finish notes)\n"
