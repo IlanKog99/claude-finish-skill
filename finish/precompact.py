@@ -8,8 +8,7 @@ Notes count only if nothing came after them: a compaction or a new user
 message makes them stale, and then this prints nothing (a normal /compact).
 
 Registered a second time as a SessionStart hook (matcher "compact"): if the
-notes were used for this session's compaction, it shows a confirmation and
-asks the agent to confirm it in its next reply.
+notes were used for this session's compaction, it shows a notice.
 """
 import json
 import os
@@ -85,15 +84,7 @@ def after_compact(data):
     if used.get("session_id") != data.get("session_id"):
         return
     log("after compact: confirmation shown")
-    msg = "Compacted with /finish notes."
-    sys.stdout.buffer.write(json.dumps({
-        "systemMessage": msg,
-        "hookSpecificOutput": {
-            "hookEventName": "SessionStart",
-            "additionalContext": "This session was just compacted using the /finish notes. "
-                                 "Start your next reply with the line: \u2713 " + msg,
-        },
-    }).encode("utf-8"))
+    sys.stdout.buffer.write(json.dumps({"systemMessage": "Compacted with /finish notes."}).encode("utf-8"))
 
 
 def main():

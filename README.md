@@ -24,7 +24,7 @@ It asks with buttons, recommended option first, only when the choice is unclear.
 
 A `PreCompact` hook (`precompact.py`, registered in your settings, see Install) runs on every compaction. When you type `/compact`, it finds the last `finish-notes` block the agent wrote and passes it to the summary as instructions. There is nothing long to paste.
 
-The notes count only if your next message is `/compact`. Any other message, or a compaction in between, makes them stale, and `/compact` then behaves as usual. The hook never blocks `/compact`: on any error it prints nothing. Each run adds one line to `finish/precompact.log` (last 20 runs kept), so you can check that it ran. When the notes were used, the summary starts with "(summary guided by /finish notes)" and the agent's next reply starts with "✓ Compacted with /finish notes."
+The notes count only if your next message is `/compact`. Any other message, or a compaction in between, makes them stale, and `/compact` then behaves as usual. The hook never blocks `/compact`: on any error it prints nothing. Each run adds one line to `finish/precompact.log` (last 20 runs kept), so you can check that it ran. When the notes were used, the summary starts with "(summary guided by /finish notes)" and the notice "Compacted with /finish notes." appears after the compaction.
 
 ## Install
 
@@ -49,7 +49,7 @@ The notes count only if your next message is `/compact`. Any other message, or a
 ]
 ```
 
-The second entry is the same script. After a compaction that used the notes, it tells the agent to start its next reply with "✓ Compacted with /finish notes.", so you can see it worked.
+The second entry is the same script. After a compaction that used the notes, it shows the notice "Compacted with /finish notes.", so you can see it worked.
 
 Use `python3` if that is your interpreter's name. New skills load mid-session; if `/finish` doesn't show up, start a new session. Hooks in a skill's own frontmatter did not run in the desktop app when tested, which is why the hook goes in settings.
 
